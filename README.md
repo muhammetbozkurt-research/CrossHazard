@@ -10,12 +10,12 @@ Every number in the paper comes from the two experiment scripts in this folder, 
 | --- | --- | --- |
 | `crosshazard_all_in_one.py` | rev2.4-2026-12-01 | Main script. Builds the image-level train/test split and runs every experiment of the main run with seeds 42, 123 and 456, then computes all statistics, tables and figures. |
 | `crosshazard_addon.py` | addon1.1-2026-12-07 | Second script. Loads the main script as a module (it checks its MD5 first), reuses its split, patches and saved models, and refuses to run unless it reproduces the test sets, the patch counts of Table 1 and the saved test predictions. Then it runs the checks and extra experiments. |
-| `notebooks/CrossHazard_main_Colab.ipynb` | | The Colab notebook used for the main run. Cell 1 takes the xView2 download links, cell 2 is the main script. |
-| `notebooks/CrossHazard_addon_Colab.ipynb` | | The Colab notebook used for the add-on. It writes both scripts to `/content` and runs the add-on. |
-| `data_preparation/prepare_data.py` | June 2026 | Crops every labelled building from the xBD post-disaster images into a 224 × 224 patch and sorts the patches by hazard and damage class. This is the script that produced `processed_data.zip`. Its messages are in Turkish. |
-| `split/b0_split_images.csv` | | The image-level split: every xBD image that contributes patches, with its hazard and whether it is in the training pool or the test pool (3,371 and 840 images). |
-| `split/b0_test_manifest.csv` | | The 9,067 test patches with their label, image and event. |
-| `split/inventory.csv` | | Patch counts per event and class (Table 1 of the paper; 193,651 patches). |
+| `CrossHazard_main_Colab.ipynb` | | The Colab notebook used for the main run. Cell 1 takes the xView2 download links, cell 2 is the main script. |
+| `CrossHazard_addon_Colab.ipynb` | | The Colab notebook used for the add-on. It writes both scripts to `/content` and runs the add-on. |
+| `prepare_data.py` | June 2026 | Crops every labelled building from the xBD post-disaster images into a 224 × 224 patch and sorts the patches by hazard and damage class. This is the script that produced `processed_data.zip`. Its messages are in Turkish. |
+| `b0_split_images.csv` | | The image-level split: every xBD image that contributes patches, with its hazard and whether it is in the training pool or the test pool (3,371 and 840 images). |
+| `b0_test_manifest.csv` | | The 9,067 test patches with their label, image and event. |
+| `inventory.csv` | | Patch counts per event and class (Table 1 of the paper; 193,651 patches). |
 
 The notebooks contain short instructions in Turkish; the scripts and their comments are in English.
 
@@ -62,13 +62,13 @@ xBD must be downloaded from xview2.org after registration. The experiments use t
 2. Run
 
    ```
-   python data_preparation/prepare_data.py --xbd_dir data/xbd --output_dir data/processed --max_per_class 20000
+   python prepare_data.py --xbd_dir data/xbd --output_dir data/processed --max_per_class 20000
    ```
 
    For every building polygon in the `features.xy` annotations the script takes the bounding box with 8 pixels of padding, resizes it to 224 × 224 and saves it as `data/processed/<hazard>/<class>/<event>_<image number>_<counter>.jpg`. Buildings labelled `un-classified` are skipped. At most 20,000 patches are kept per hazard and class; only the no-damage class reaches this cap.
 3. Zip the result as `processed_data.zip` (containing `data/processed/...`) and put it in a Google Drive folder `global_damage/`. The main script unpacks it at the start of every Colab session.
 
-The cap keeps the first 20,000 no-damage patches in the order the files are listed on disk, and that order can differ between machines. The other three classes are kept in full. The files in `split/` record exactly which images and test patches we used, and the add-on checks the patch counts against `inventory.csv` before it runs.
+The cap keeps the first 20,000 no-damage patches in the order the files are listed on disk, and that order can differ between machines. The other three classes are kept in full. The three split files (`b0_split_images.csv`, `b0_test_manifest.csv` and `inventory.csv`) record exactly which images and test patches we used, and the add-on checks the patch counts against `inventory.csv` before it runs.
 
 For the end-to-end block the main notebook downloads the raw xBD archives. Paste your own download links from xview2.org/download into cell 1 (they are personal and expire after a short time), or place the archives in `global_damage/xbd_raw/` on Drive. With neither, the script falls back to a Hugging Face mirror of xBD.
 
@@ -76,7 +76,7 @@ For the end-to-end block the main notebook downloads the raw xBD archives. Paste
 
 Main run:
 
-1. Open `notebooks/CrossHazard_main_Colab.ipynb` in Colab and choose an A100 GPU with high RAM.
+1. Open `CrossHazard_main_Colab.ipynb` in Colab and choose an A100 GPU with high RAM.
 2. Paste the xView2 links into cell 1 and run all cells. Allow access to Google Drive.
 3. The script first runs a small dry run of every block (PREFLIGHT, about 10 to 15 minutes) and then the full run (18.8 hours in our run). If the runtime stops, run all cells again: finished runs are kept on Drive and are not trained again.
 4. Results go to `global_damage/results_revision/`, and everything is packed into `global_damage/revision_bundle.zip`.
@@ -84,7 +84,7 @@ Main run:
 Add-on:
 
 1. Run it after the main run, with the same Drive folder.
-2. Open `notebooks/CrossHazard_addon_Colab.ipynb` and run all cells.
+2. Open `CrossHazard_addon_Colab.ipynb` and run all cells.
 3. The switches `RUN_ADDON` at the top of `crosshazard_addon.py` choose the blocks. In version 1.1 only D7 is on, because D1 to D5 had already run with version 1.0 on 7 December 2026. Version 1.1 differs from 1.0 only in these switches and the new block D7; the code of D1 to D6 is the same. To repeat every block, set all switches to `True` except `D6`.
 4. Results go to `global_damage/results_revision/addon/`, and the bundle to `global_damage/addon_bundle.zip`.
 
